@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>壮壮妈减脂训练｜热量计算器</title>
+  <!-- Tailwind CSS 3 浏览器版：无需安装构建工具；如需完全离线，可将此 CDN 样式替换为本地编译后的 CSS。 -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>tailwind.config={theme:{extend:{colors:{mint:{50:'#f2fbf7',100:'#ddf6eb',400:'#58c89b',500:'#38ad80',600:'#238865'},ink:'#26332e'}}}}</script>
+  <style>
+    body{background:linear-gradient(135deg,#f6fbf9 0%,#f7f8f8 55%,#edf8f3 100%)}
+    .card{box-shadow:0 12px 35px rgba(35,136,101,.08)}
+    .field{width:100%;border:1px solid #e2e8f0;border-radius:.75rem;background:#f8fafc;padding:.625rem .75rem;font-size:.875rem;outline:none;transition:.18s}
+    .field:focus{border-color:#38ad80;box-shadow:0 0 0 2px #ddf6eb}
+    .meal-row{animation:rise .25s ease-out}.bar{transition:width .4s ease}@keyframes rise{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+  </style>
+</head>
+<body class="min-h-screen font-sans text-ink">
+  <main class="mx-auto max-w-7xl px-4 py-7 sm:px-6 lg:px-8">
+    <header class="mb-7 flex flex-col gap-4 rounded-3xl bg-mint-600 px-6 py-7 text-white shadow-lg sm:flex-row sm:items-center sm:justify-between">
+      <div><p class="mb-1 text-sm font-medium text-mint-100">为忙碌上班族设计的轻量记录工具</p><h1 class="text-3xl font-bold tracking-tight">壮壮妈减脂训练</h1><p class="mt-2 text-sm text-mint-100">吃得明白，瘦得安心。每一餐都算数。</p></div>
+      <div class="flex gap-2"><button onclick="saveDay()" class="rounded-xl bg-white px-4 py-2.5 text-sm font-bold text-mint-600 shadow hover:bg-mint-50">保存今日三餐</button><button onclick="clearAll()" class="rounded-xl border border-mint-400 px-4 py-2.5 text-sm font-bold text-white hover:bg-mint-500">清空记录</button></div>
+    </header>
+
+    <section class="mb-6 grid gap-4 md:grid-cols-3" aria-label="今日热量概览">
+      <div class="card rounded-2xl border border-orange-100 bg-orange-50 p-5"><p class="text-sm font-semibold text-orange-700">全天摄入</p><p><span id="intakeTotal" class="text-4xl font-bold text-orange-600">0</span><span class="ml-1 text-sm text-orange-600">kcal</span></p><p id="macroTotal" class="mt-2 text-xs text-orange-700">蛋白 0g · 碳水 0g · 脂肪 0g</p></div>
+      <div class="card rounded-2xl border border-blue-100 bg-blue-50 p-5"><p class="text-sm font-semibold text-blue-700">每日总消耗 TDEE</p><p><span id="tdeeTotal" class="text-4xl font-bold text-blue-600">—</span><span class="ml-1 text-sm text-blue-600">kcal</span></p><p id="bmrText" class="mt-2 text-xs text-blue-700">请填写身体数据</p></div>
+      <div class="card rounded-2xl border border-mint-100 bg-mint-50 p-5"><p class="text-sm font-semibold text-mint-600">热量缺口</p><p><span id="deficitTotal" class="text-4xl font-bold text-mint-600">—</span><span class="ml-1 text-sm text-mint-600">kcal</span></p><p id="weeklyText" class="mt-2 text-xs text-mint-700">填写资料后自动估算</p></div>
+    </section>
+
+    <section class="mb-6 card rounded-3xl bg-white p-5 sm:p-6">
+      <div class="mb-4 flex items-center justify-between"><div><h2 class="text-xl font-bold">身体消耗计算</h2><p class="mt-1 text-sm text-slate-500">采用 Mifflin-St Jeor 公式估算基础代谢与每日总消耗。</p></div><span class="rounded-full bg-blue-50 px-3 py-1 text-xs font-bold text-blue-600">维持热量计算</span></div>
+      <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        <label class="text-sm font-medium">性别<select id="gender" class="field mt-1"><option value="female">女性</option><option value="male">男性</option></select></label>
+        <label class="text-sm font-medium">年龄<input id="age" class="field mt-1" type="number" min="12" max="100" placeholder="如 28" /></label>
+        <label class="text-sm font-medium">身高（cm）<input id="height" class="field mt-1" type="number" min="100" max="250" placeholder="如 165" /></label>
+        <label class="text-sm font-medium">体重（kg）<input id="weight" class="field mt-1" type="number" min="25" max="300" step="0.1" placeholder="如 60" /></label>
+        <label class="text-sm font-medium">活动等级<select id="activity" class="field mt-1"><option value="1.2">久坐（1.2）</option><option value="1.375">轻度运动（1.375）</option><option value="1.55">中度运动（1.55）</option><option value="1.725">高强度运动（1.725）</option></select></label>
+      </div>
+    </section>
+
+    <section id="meals" class="grid gap-5 lg:grid-cols-3"></section>
+    <section class="mt-6 card rounded-3xl bg-white p-5 sm:p-6"><h2 class="text-xl font-bold">减脂建议</h2><div id="advice" class="mt-3 rounded-2xl bg-slate-50 p-4 text-sm leading-6 text-slate-600">先填写身体数据，再添加三餐食材，即可得到属于你的热量建议。</div></section>
+    <footer class="py-8 text-center text-xs text-slate-400">数据仅保存在当前浏览器。热量为估算值，如有疾病、孕哺期或饮食障碍，请咨询医生或营养师。</footer>
+  </main>
+  <div id="toast" class="fixed bottom-5 left-1/2 z-50 hidden -translate-x-1/2 rounded-xl bg-slate-800 px-5 py-3 text-sm font-medium text-white shadow-xl"></div>
+
+  <script>
+  // ===== 可修改区域 1：食材库 =====
+  // 数值依次为：每100g热量(kcal)、蛋白质(g)、碳水(g)、脂肪(g)。可直接在下方增加一行食材。
+  const catalog={
+   '米面主食':[['白米饭',116,2.6,25.9,.3],['糙米饭',111,2.6,23,.9],['燕麦',367,15,61,7],['玉米',112,4,22,1.2],['红薯',99,1.1,23,.2],['土豆',81,2.6,17.8,.2],['山药',57,1.9,12.4,.2],['全麦面包',254,12,43,4],['吐司',277,8.9,52,3.3],['馒头',223,7,47,1],['面条（熟）',110,3.5,22,.4],['意面（熟）',157,5.8,30.9,.9],['荞麦面（熟）',99,3.4,20,.3],['米粉（熟）',109,.8,25,.2],['河粉（熟）',90,1.5,20,.2],['饺子皮',275,8,58,1],['玉米饼',222,5.7,45,2.3],['紫薯',82,1.8,19,.2],['芋头',79,2.2,18,.2],['藜麦（熟）',120,4.4,21,1.9],['小米粥',46,1.4,9.2,.7],['八宝粥',85,1.7,18,.5]],
+   '畜禽肉':[['鸡胸肉',118,24.6,0,1.9],['鸡腿肉',181,16,0,12],['鸡翅',194,17.4,0,12.4],['牛里脊',125,20.2,0,4.2],['牛腩',332,18,0,30],['猪里脊',155,20.2,0,7.9],['五花肉',508,9.3,0,52.3],['猪瘦肉',143,20.3,1.5,6.2],['羊肉',203,19,0,14],['火鸡胸',104,22,0,1],['鸭胸肉',146,19,0,7],['兔肉',102,19.7,0,2.2],['午餐肉',229,12,5,17],['香肠',508,22,7,45],['培根',318,18,2,25],['牛肉丸',106,14,8,2],['鸡肉肠',198,12,8,13],['肉松',396,24,25,21],['叉烧',279,20,15,15],['烤鸡',215,24,1,13]],
+   '水产':[['三文鱼',208,20,0,13],['鳕鱼',88,20,0,.7],['鲈鱼',105,18.6,0,3.4],['草鱼',113,16.6,0,5.2],['鲫鱼',108,17.1,0,2.7],['金枪鱼',144,23,0,4.9],['虾仁',48,10.4,.8,.7],['基围虾',101,18.2,0,1.4],['蟹肉',103,17.5,0,2.6],['蛤蜊',62,10.1,2.1,1.1],['牡蛎',73,5.3,4.9,2.1],['鱿鱼',75,15.2,0,.9],['章鱼',52,11,1,.7],['带鱼',127,17.7,0,4.9],['黄花鱼',99,17.6,0,3.6],['海带',13,1.2,2.1,.1],['紫菜',207,28.2,22.5,1.5]],
+   '蛋奶豆':[['鸡蛋',144,13.3,2.8,8.8],['蛋白',60,12.5,.7,.3],['鸭蛋',180,12.6,3.1,13],['低脂牛奶',50,3.4,5,1.5],['全脂牛奶',61,3,4.8,3.2],['无糖酸奶',72,2.5,9,2.7],['希腊酸奶',97,9,4,5],['奶酪',328,25.7,3.5,23.5],['北豆腐',81,8.1,4.2,3.7],['嫩豆腐',57,5.3,2.4,3],['豆腐干',140,16,11,6],['腐竹',459,44.6,21.3,21.7],['豆浆',16,1.8,1.1,.7],['毛豆',131,13.1,10.5,5],['鹰嘴豆（熟）',164,8.9,27.4,2.6],['黑豆（熟）',132,8.9,23.7,.5]],
+   '绿叶蔬菜':[['西兰花',36,4.1,4.3,.6],['菠菜',28,2.6,4.5,.3],['生菜',16,1.3,2.1,.3],['油麦菜',15,1.4,2.1,.2],['小白菜',17,1.5,2.7,.2],['大白菜',17,1.5,3.2,.2],['芥蓝',31,2.8,3.7,.4],['空心菜',20,2.2,2.8,.3],['菜心',15,1.8,2.1,.2],['茼蒿',24,1.9,3.9,.3],['韭菜',26,2.4,4.5,.4],['芹菜',14,.8,3,.1],['娃娃菜',12,1.8,1.8,.1],['芦笋',22,2.4,3.9,.2],['秋葵',25,2,4.4,.1],['紫甘蓝',31,1.5,6.3,.2],['金针菇',32,2.4,6,.4],['香菇',26,2.2,3.3,.3]],
+   '根茎与瓜茄':[['番茄',19,.9,4,.2],['黄瓜',16,.8,2.9,.2],['胡萝卜',39,1,8.8,.2],['白萝卜',18,.6,4,.1],['冬瓜',11,.4,2.6,.2],['南瓜',22,.7,5.3,.1],['茄子',23,1.1,4.9,.2],['青椒',22,1,5.4,.2],['彩椒',26,1,6,.2],['洋葱',40,1.1,9.3,.1],['莲藕',70,1.2,16.4,.2],['魔芋',17,.1,3.3,.1],['蘑菇',22,3.1,3.3,.3],['苦瓜',22,1,4.9,.2],['丝瓜',20,1,4,.2],['西葫芦',19,1.2,3.4,.3],['玉米笋',26,2,5,.2],['豌豆',105,7.4,18.2,.3]],
+   '水果':[['苹果',53,.2,13.5,.2],['香蕉',93,1.4,22,.2],['橙子',48,.8,11.1,.2],['橘子',44,.8,10.2,.2],['猕猴桃',61,1.1,14.5,.6],['草莓',32,1,7.1,.2],['蓝莓',57,.7,14.5,.3],['葡萄',45,.5,10.3,.2],['西瓜',31,.6,7.5,.1],['哈密瓜',34,.4,7.9,.2],['芒果',35,.6,8.3,.2],['菠萝',44,.5,10.8,.1],['梨',51,.4,13.7,.2],['桃子',42,.9,10.5,.1],['火龙果',55,1.1,13.3,.2],['樱桃',46,1.2,10.2,.2],['柚子',42,.8,9.2,.2],['牛油果',171,2,7.4,15.3]],
+   '坚果与油脂':[['杏仁',578,21.3,19.7,50.6],['核桃',646,14.9,9.6,58.8],['腰果',553,18.2,30.2,43.8],['花生',574,24.8,21.7,44.3],['开心果',614,20.6,28,48.4],['南瓜子',574,33.2,4.9,46.1],['芝麻',559,19.1,24,46.1],['橄榄油',899,0,0,99.9],['菜籽油',899,0,0,99.9],['黄油',888,.7,.5,98],['花生酱',594,22,14,50]],
+   '油炸与零食':[['薯条',298,3.8,40,13],['炸鸡',279,19,9,18],['鸡米花',287,15,22,15],['炸薯片',548,7,50,37],['油条',386,6.9,51,17],['方便面',472,9.5,61,20],['爆米花',387,12,78,4],['饼干',435,7,70,13],['巧克力',589,5,53,36],['冰淇淋',127,3,21,4.5],['辣条',307,8,56,7],['蛋黄派',426,5,57,18]],
+   '饮料':[['美式咖啡',2,.1,0,0],['拿铁',54,2.7,5.2,2.5],['奶茶',120,2,18,4.5],['珍珠奶茶',145,2,25,4],['可乐',43,0,10.6,0],['果汁',45,.3,10.5,.1],['无糖茶',0,0,0,0],['啤酒',32,.4,3.4,0],['红酒',72,.1,2.6,0],['运动饮料',25,0,6,0],['椰子水',19,.7,4,0],['豆奶',50,2.5,7,1.5]],
+   '烘焙糕点':[['蛋糕',347,5,52,14],['奶油蛋糕',379,4,44,22],['可颂',406,8,46,21],['甜甜圈',452,5,51,25],['贝果',257,10,50,1.5],['披萨',235,10,27,10],['汉堡',292,17,30,13],['月饼',424,6,58,17],['瑞士卷',327,5,48,13],['曲奇',502,6,60,24],['司康',362,6,50,15],['蛋挞',372,6,38,22]]
+  };
+  // ===== 可修改区域 2：餐次名称与默认状态 =====
+  const mealNames={breakfast:'早餐',lunch:'午餐',dinner:'晚餐'};
+  let state={profile:{gender:'female',age:'',height:'',weight:'',activity:'1.2'},meals:{breakfast:[],lunch:[],dinner:[]}};
+  const foodMap={};Object.entries(catalog).forEach(([group,list])=>list.forEach(([name,kcal,p,c,f])=>foodMap[name]={name,kcal,p,c,f,group}));
+  const optHtml=Object.entries(catalog).map(([g,foods])=>`<optgroup label="${g}">${foods.map(x=>`<option value="${x[0]}">${x[0]} · ${x[1]} kcal/100g</option>`).join('')}</optgroup>`).join('');
+  function esc(v){return String(v).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));}
+  function mealTemplate(key){return `<article class="card overflow-hidden rounded-3xl bg-white"><div class="flex items-center justify-between bg-mint-50 px-5 py-4"><div><h2 class="text-xl font-bold">${mealNames[key]}</h2><p class="mt-1 text-xs text-mint-600"><span id="${key}Kcal">0</span> kcal · 占全天 <span id="${key}Ratio">0</span>%</p></div><span class="text-2xl">${key==='breakfast'?'☀️':key==='lunch'?'🥗':'🌙'}</span></div><div class="p-5"><div id="${key}Rows" class="space-y-2"></div><button onclick="addRow('${key}')" class="mt-4 w-full rounded-xl border border-dashed border-mint-400 py-2.5 text-sm font-bold text-mint-600 hover:bg-mint-50">＋ 添加食材</button><div class="mt-4 h-2 overflow-hidden rounded-full bg-slate-100"><div id="${key}Bar" class="bar h-full rounded-full bg-mint-400" style="width:0%"></div></div></div></article>`}
+  document.getElementById('meals').innerHTML=Object.keys(mealNames).map(mealTemplate).join('');
+  function addRow(meal,item={type:'library',food:'鸡胸肉',grams:100,kcal:100}){state.meals[meal].push(item);renderMeal(meal);}
+  function removeRow(meal,i){state.meals[meal].splice(i,1);renderMeal(meal);calculate();}
+  function renderMeal(meal){const rows=document.getElementById(meal+'Rows');rows.innerHTML=state.meals[meal].map((item,i)=>`<div class="meal-row rounded-xl border border-slate-100 bg-slate-50 p-3"><div class="mb-2 flex items-center justify-between"><label class="text-xs font-semibold text-slate-600"><input type="radio" name="${meal}-${i}" ${item.type==='library'?'checked':''} onchange="setType('${meal}',${i},'library')"> 食材库</label><label class="text-xs font-semibold text-slate-600"><input type="radio" name="${meal}-${i}" ${item.type==='custom'?'checked':''} onchange="setType('${meal}',${i},'custom')"> 自定义</label><button onclick="removeRow('${meal}',${i})" class="text-xs font-bold text-rose-500 hover:text-rose-700">删除</button></div>${item.type==='library'?`<div class="grid grid-cols-[1fr_82px] gap-2"><select onchange="editRow('${meal}',${i},'food',this.value)" class="field">${optHtml.replace(`value="${item.food}"`,`value="${item.food}" selected`)}</select><input class="field" value="${item.grams}" min="1" type="number" placeholder="克重" onchange="editRow('${meal}',${i},'grams',this.value)"></div>`:`<div class="grid grid-cols-2 gap-2"><input class="field" value="${esc(item.food||'')}" placeholder="食材名称" onchange="editRow('${meal}',${i},'food',this.value)"><input class="field" value="${item.kcal||''}" min="0" type="number" placeholder="每100g热量" onchange="editRow('${meal}',${i},'kcal',this.value)"><input class="field col-span-2" value="${item.grams||''}" min="1" type="number" placeholder="食用克重" onchange="editRow('${meal}',${i},'grams',this.value)"></div>`}</div>`).join('');calculate();}
+  function setType(m,i,t){state.meals[m][i].type=t;if(t==='custom')state.meals[m][i]={type:'custom',food:'',grams:100,kcal:100};renderMeal(m)}
+  function editRow(m,i,key,value){state.meals[m][i][key]=key==='food'?value:Number(value);calculate();}
+  function getMeal(m){return state.meals[m].reduce((a,x)=>{let g=Number(x.grams)||0,food=x.type==='library'?foodMap[x.food]:null,k=(food?food.kcal:Number(x.kcal)||0)*g/100;a.kcal+=k;a.p+=(food?food.p:0)*g/100;a.c+=(food?food.c:0)*g/100;a.f+=(food?food.f:0)*g/100;return a},{kcal:0,p:0,c:0,f:0})}
+  function calculate(){let totals={kcal:0,p:0,c:0,f:0};const ms={};Object.keys(mealNames).forEach(m=>{ms[m]=getMeal(m);Object.keys(totals).forEach(k=>totals[k]+=ms[m][k])});document.getElementById('intakeTotal').textContent=Math.round(totals.kcal);document.getElementById('macroTotal').textContent=`蛋白 ${totals.p.toFixed(1)}g · 碳水 ${totals.c.toFixed(1)}g · 脂肪 ${totals.f.toFixed(1)}g`;Object.keys(mealNames).forEach(m=>{const ratio=totals.kcal?ms[m].kcal/totals.kcal*100:0;document.getElementById(m+'Kcal').textContent=Math.round(ms[m].kcal);document.getElementById(m+'Ratio').textContent=Math.round(ratio);document.getElementById(m+'Bar').style.width=ratio+'%'});calcTdee(totals.kcal);}
+  function calcTdee(intake){const p=state.profile,age=+p.age,h=+p.height,w=+p.weight;if(!age||!h||!w){document.getElementById('tdeeTotal').textContent='—';document.getElementById('deficitTotal').textContent='—';return}const bmr=(10*w+6.25*h-5*age+(p.gender==='male'?5:-161)),tdee=bmr*(+p.activity),deficit=tdee-intake;document.getElementById('tdeeTotal').textContent=Math.round(tdee);document.getElementById('bmrText').textContent=`基础代谢 BMR：${Math.round(bmr)} kcal`;document.getElementById('deficitTotal').textContent=Math.round(deficit);document.getElementById('weeklyText').textContent=`预计每周变化 ${Math.abs(deficit*7/7700).toFixed(2)} kg`;let text,cls;if(deficit<0){text='当前为热量盈余：摄入超过消耗，长期可能导致体重上升。可优先减少含糖饮料、油炸零食，或增加日常活动。';cls='bg-rose-50 text-rose-700'}else if(deficit<=200){text='缺口 0–200 kcal：减脂较缓慢，适合新手和希望长期坚持的你。';cls='bg-amber-50 text-amber-700'}else if(deficit<=500){text='标准健康减脂区间：300–500 kcal 缺口是较平衡、推荐的节奏。注意蛋白质与规律力量训练。';cls='bg-mint-50 text-mint-700'}else{text='缺口偏大（超过 600 kcal）：可能增加肌肉流失、代谢下降与反弹风险，建议适当增加摄入或咨询专业人士。';cls='bg-orange-50 text-orange-700'}const a=document.getElementById('advice');a.className='mt-3 rounded-2xl p-4 text-sm leading-6 '+cls;a.textContent=text;}
+  function profileChanged(){['gender','age','height','weight','activity'].forEach(k=>state.profile[k]=document.getElementById(k).value);const {age,height,weight}=state.profile;if((age&&(age<12||age>100))||(height&&(height<100||height>250))||(weight&&(weight<25||weight>300))){toast('请检查年龄、身高或体重：数值看起来不在合理范围内。');return}calculate();}
+  document.querySelectorAll('#gender,#age,#height,#weight,#activity').forEach(el=>el.addEventListener('change',profileChanged));
+  function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.remove('hidden');setTimeout(()=>t.classList.add('hidden'),2800)}
+  function saveDay(){if(Object.values(state.meals).flat().some(x=>(!x.grams||x.grams<=0)||(x.type==='custom'&&(!x.food||x.kcal<0)))){toast('请检查食材名称、每100g热量和克重后再保存。');return}localStorage.setItem('zzmDietDay',JSON.stringify(state));toast('已保存到本地浏览器，刷新页面也不会丢失。')}
+  function clearAll(){if(!confirm('确定清空所有身体数据和三餐记录吗？'))return;state={profile:{gender:'female',age:'',height:'',weight:'',activity:'1.2'},meals:{breakfast:[],lunch:[],dinner:[]}};localStorage.removeItem('zzmDietDay');['gender','age','height','weight','activity'].forEach(k=>document.getElementById(k).value=state.profile[k]);Object.keys(mealNames).forEach(renderMeal);calculate();toast('已清空所有记录。')}
+  function load(){try{const saved=JSON.parse(localStorage.getItem('zzmDietDay'));if(saved){state=saved;Object.keys(state.profile).forEach(k=>document.getElementById(k).value=state.profile[k]);toast('已恢复上次保存的记录。')}}catch(e){localStorage.removeItem('zzmDietDay')}Object.keys(mealNames).forEach(renderMeal);calculate()}
+  load();
+  </script>
+</body>
+</html>
